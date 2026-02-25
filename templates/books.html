@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}图书管理{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-header py-3">
+        <h5 class="m-0 font-weight-bold"><i class="bi bi-book me-2"></i>图书列表</h5>
+    </div>
+    <div class="card-body">
+
+<!-- 检索栏 -->
+<div class="row mb-3">
+  <div class="col-md-6">
+    <form method="get" action="{{ url_for('books') }}" class="input-group">
+      <input type="text" name="q" class="form-control" placeholder="请输入标题、作者或ISBN" value="{{ q }}">
+      <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i> 搜索</button>
+      {% if q %}
+        <a class="btn btn-outline-danger" href="{{ url_for('books') }}"><i class="bi bi-x"></i> 清除</a>
+      {% endif %}
+    </form>
+  </div>
+  <div class="col-md-6 text-end">
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addModal">
+      <i class="bi bi-plus-circle"></i> 新增图书
+    </button>
+  </div>
+</div>
+
+<!-- 新增图书模态框（上传封面） -->
+<div class="modal fade" id="addModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <!-- 必须 enctype 支持文件上传 -->
+      <form method="post" action="{{ url_for('add_book') }}" enctype="multipart/form-data">
+        <div class="modal-header">
+          <h5 class="modal-title">新增图书</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2">
+            <div class="col-md-6"><label class="form-label">标题</label><input type="text" name="title" class="form-control" required></div>
+            <div class="col-md-6"><label class="form-label">作者</label><input type="text" name="author" class="form-control" required></div>
+            <div class="col-md-6"><label class="form-label">ISBN</label><input type="text" name="isbn" class="form-control" required></div>
+            <div class="col-md-6"><label class="form-label">库存</label><input type="number" name="stock" class="form-control" min="0" required></div>
+            <div class="col-12">
+              <label class="form-label">上传封面（png/jpg/jpeg/gif/webp）</label>
+              <input type="file" name="cover_file" class="form-control" accept="image/*" required>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 结果提示 -->
+{% if q %}
+  <div class="alert alert-info py-2">搜索“<strong>{{ q }}</strong>” 共找到 <strong>{{ books|length }}</strong> 条记录</div>
+{% endif %}
+
+<!-- 图书表格 -->
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <thead class="table-light">
+      <tr>
+        <th>封面</th><th>标题</th><th>作者</th><th>ISBN</th><th>库存</th><th>借阅</th><th>书评</th><th>编辑</th><th>删除</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for book in books %}
+      <tr>
+        <td>
+          <img src="{{ book[5] }}" width="50" height="75" style="object-fit:cover;" alt="封面" onerror="this.src='/static/uploads/placeholder.png'">
+        </td>
+        <td>{{ book[1] }}</td>
+        <td>{{ book[2] }}</td>
+        <td>{{ book[3] }}</td>
+        <td><span class="badge bg-info">{{ book[4] }}</span></td>
+        <td>
+          {% if book[4] > 0 %}
+          <form method="post" action="{{ url_for('borrow_book') }}" class="d-inline">
+            <input type="hidden" name="book_id" value="{{ book[0] }}">
+            <select name="reader_id" class="form-select form-select-sm d-inline w-auto" required>
+              <option value="">选择读者</option>
+              {% for r in readers %}
+              <option value="{{ r[0] }}">{{ r[1] }}（{{ r[2] }}）</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-outline-success btn-sm ms-1">借阅</button>
+          </form>
+          {% else %}
+          <span class="text-muted">无库存</span>
+          {% endif %}
+        </td>
+        <td>
+          <a href="{{ url_for('book_reviews', book_id=book[0]) }}" class="btn btn-sm btn-outline-info">
+            <i class="bi bi-star"></i> 书评
+          </a>
+        </td>
+        <td>
+          <a href="{{ url_for('edit_book', book_id=book[0]) }}" class="btn btn-sm btn-outline-secondary">编辑</a>
+        </td>
+        <td>
+          <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delModal{{ book[0] }}">删除</button>
+          <!-- 删除确认模态框 -->
+          <div class="modal fade" id="delModal{{ book[0] }}" tabindex="-1">
+            <div class="modal-dialog modal-sm">
+              <div class="modal-content">
+                <div class="modal-header"><h6 class="modal-title">确认删除</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">确定要删除《{{ book[1] }}》吗？</div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
+                  <form method="post" action="{{ url_for('delete_book', book_id=book[0]) }}" class="d-inline">
+                    <button type="submit" class="btn btn-danger btn-sm">删除</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if not books %}
+    <div class="alert alert-warning">暂无图书记录，快去新增一本吧！</div>
+  {% endif %}
+  </div>
+    </div></div>
+{% endblock %}

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh" class="h-100">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}图书管理系统{% endblock %}</title>
+
+    <!-- Bootstrap 5 CSS & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+
+    <style>
+        :root {
+            --primary-color: #4e73df;
+            --secondary-color: #6f42c1;
+            --accent-color: #36b9cc;
+            --light-bg: #f8f9fc;
+            --card-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+        }
+        
+        body {
+            font-family: "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: var(--light-bg);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='%234e73df' fill-opacity='0.05'%3E%3Cpath fill-rule='evenodd' d='M11 0l5 20H6l5-20zm42 31a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM0 72h40v4H0v-4zm0-8h31v4H0v-4zm20-16h20v4H20v-4zM0 56h40v4H0v-4zm63-25a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm10 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM53 41a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm10 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm10 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-30 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-28-8a5 5 0 0 0-10 0h10zm10 0a5 5 0 0 1-10 0h10zM56 5a5 5 0 0 0-10 0h10zm10 0a5 5 0 0 1-10 0h10zm-3 46a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm10 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM21 0l5 20H16l5-20zm43 64v-4h-4v4h-4v4h4v4h4v-4h4v-4h-4zM36 13h4v4h-4v-4zm4 4h4v4h-4v-4zm-8 8h4v4h-4v-4zm4 4h4v4h-4v-4zm-8 8h4v4h-4v-4zm4 4h4v4h-4v-4zm28-28h4v4h-4v-4zm0 8h4v4h-4v-4zm-8-8h4v4h-4v-4zm4 4h4v4h-4v-4zm-4-12h4v4h-4v-4zm0 8h4v4h-4v-4zm-8 16h4v4h-4v-4zm0-8h4v4h-4v-4zm0-8h4v4h-4v-4zm0-8h4v4h-4v-4zm0-8h4v4h-4v-4z'/%3E%3C/g%3E%3C/svg%3E");
+        }
+        
+        .navbar {
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.1);
+            background: linear-gradient(90deg, var(--primary-color) 0%, var(--secondary-color) 100%) !important;
+        }
+        
+        .card {
+            box-shadow: var(--card-shadow);
+            border: none;
+            border-radius: 0.35rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .card-header {
+            background: linear-gradient(90deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            border-bottom: none;
+            font-weight: 600;
+        }
+        
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+        
+        .badge.bg-primary {
+            background-color: var(--primary-color) !important;
+        }
+        
+        main { 
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+        }
+        
+        .page-header {
+            border-bottom: 1px solid #e3e6f0;
+            padding-bottom: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        /* 登录页面特定样式 */
+        .login-wrapper {
+            min-height: 100vh;
+            background: url("https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1950&q=80") center/cover fixed no-repeat;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+        
+        .login-wrapper::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, rgba(78, 115, 223, 0.8) 0%, rgba(111, 66, 193, 0.8) 100%);
+        }
+        
+        .login-card {
+            position: relative;
+            z-index: 1;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 0.5rem;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.3);
+            overflow: hidden;
+        }
+        
+        .login-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        }
+        
+        /* 图书封面墙特定样式 */
+        .book-cover {
+            transition: transform 0.3s ease;
+            height: 250px;
+            object-fit: cover;
+        }
+        
+        .book-cover:hover {
+            transform: scale(1.05);
+        }
+        
+        /* 统计卡片样式 */
+        .stat-card {
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .stat-card .card-title {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body class="d-flex flex-column h-100">
+<!-- 导航栏 -->
+<nav class="navbar navbar-expand-sm navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="{{ url_for('books') }}">
+            <i class="bi bi-book-half me-2"></i>图书管理系统
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('books') }}"><i class="bi bi-book"></i> 图书管理</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('borrow') }}"><i class="bi bi-journal-text"></i> 借阅记录</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('readers') }}"><i class="bi bi-people"></i> 读者管理</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('books_info') }}"><i class="bi bi-grid-3x3-gap"></i> 封面墙</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('reviews') }}"><i class="bi bi-star"></i> 书评</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('stats') }}"><i class="bi bi-bar-chart"></i> 统计</a>
+                </li>
+                <li class="nav-item">
+    <a class="nav-link" href="{{ url_for('violations') }}">
+        <i class="bi bi-exclamation-triangle"></i> 违规管理
+    </a>
+</li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-right"></i> 退出登录</a>
+                </li>
+                
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- 主内容区 -->
+<main class="container flex-shrink-0">
+    {% block content %}{% endblock %}
+</main>
+
+<!-- 页脚 -->
+<footer class="footer mt-auto py-3 bg-light text-center text-muted">
+    <div class="container">
+        © <span id="year"></span> 图书管理系统 · Flask + Bootstrap 5
+    </div>
+</footer>
+
+<!-- Bootstrap JS & 年份自动更新 -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

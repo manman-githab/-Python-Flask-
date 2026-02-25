@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }} - 书评{% endblock %}
+{% block content %}
+<div class="row">
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-header">
+        <h5 class="m-0"><i class="bi bi-book me-2"></i>图书信息</h5>
+      </div>
+      <div class="card-body text-center">
+        <h4 class="card-title">{{ book.title }}</h4>
+        <p class="card-text text-muted">{{ book.author }}</p>
+        
+        {% if avg_rating > 0 %}
+        <div class="mb-3">
+          <div class="h3 text-warning">
+            {% for i in range(5) %}
+              {% if i < avg_rating %}
+                <i class="bi bi-star-fill"></i>
+              {% else %}
+                <i class="bi bi-star"></i>
+              {% endif %}
+            {% endfor %}
+          </div>
+          <div class="text-muted">平均评分: {{ avg_rating }}/5</div>
+          <div class="text-muted">共 {{ reviews|length }} 条书评</div>
+        </div>
+        {% else %}
+        <div class="mb-3">
+          <div class="text-muted">暂无评分</div>
+          <div class="text-muted">共 {{ reviews|length }} 条书评</div>
+        </div>
+        {% endif %}
+        
+        <a href="{{ url_for('add_review') }}?book_id={{ book.id }}" class="btn btn-primary">
+          <i class="bi bi-plus-circle"></i> 写书评
+        </a>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="m-0"><i class="bi bi-star me-2"></i>书评列表</h5>
+        <a href="{{ url_for('reviews') }}" class="btn btn-outline-primary btn-sm">
+          <i class="bi bi-arrow-left"></i> 返回书评列表
+        </a>
+      </div>
+      <div class="card-body">
+        {% for review in reviews %}
+        <div class="border-bottom pb-3 mb-3">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <h6 class="mb-1">{{ review.title }}</h6>
+            <div class="text-muted small">{{ review.create_time }}</div>
+          </div>
+          
+          <div class="mb-2">
+            {% for i in range(5) %}
+              {% if i < review.rating %}
+                <i class="bi bi-star-fill text-warning"></i>
+              {% else %}
+                <i class="bi bi-star text-warning"></i>
+              {% endif %}
+            {% endfor %}
+            <span class="ms-2 text-muted">{{ review.rating }}/5</span>
+            <span class="ms-3 text-muted">
+              <i class="bi bi-person"></i> {{ review.username }}
+            </span>
+          </div>
+          
+          <p class="card-text">{{ review.content }}</p>
+          
+          {% if review.user_id == session.user_id or session.role == 'admin' %}
+          <div class="btn-group btn-group-sm">
+            <a href="{{ url_for('edit_review', review_id=review.id) }}" class="btn btn-outline-secondary">
+              <i class="bi bi-pencil"></i> 编辑
+            </a>
+            <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delModal{{ review.id }}">
+              <i class="bi bi-trash"></i> 删除
+            </button>
+          </div>
+          
+          <!-- 删除确认模态框 -->
+          <div class="modal fade" id="delModal{{ review.id }}" tabindex="-1">
+            <div class="modal-dialog modal-sm">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h6 class="modal-title">确认删除</h6>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">确定要删除此书评吗？</div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
+                  <form method="post" action="{{ url_for('delete_review', review_id=review.id) }}" class="d-inline">
+                    <button type="submit" class="btn btn-danger btn-sm">删除</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+        
+        {% if not reviews %}
+        <div class="text-center text-muted py-5">
+          <i class="bi bi-chat-square-text display-1"></i>
+          <p class="mt-3">这本书还没有书评，快来写第一条吧！</p>
+          <a href="{{ url_for('add_review') }}?book_id={{ book.id }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> 写书评
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+

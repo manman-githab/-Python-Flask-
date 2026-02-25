@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}编辑读者{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow">
+      <div class="card-body">
+        <h4 class="card-title mb-3">编辑读者</h4>
+        <form method="post">
+          <div class="mb-3"><label class="form-label">姓名</label><input type="text" name="name" class="form-control" value="{{ reader[1] }}" required></div>
+          <div class="mb-3"><label class="form-label">学号</label><input type="text" name="stu_id" class="form-control" value="{{ reader[2] }}" required></div>
+          <div class="mb-3"><label class="form-label">专业</label><input type="text" name="major" class="form-control" value="{{ reader[3] }}" required></div>
+          <div class="mb-3"><label class="form-label">年级</label><input type="number" name="grade" class="form-control" value="{{ reader[4] }}" min="1" max="6" required></div>
+          <button type="submit" class="btn btn-primary w-100">保存修改</button>
+        </form>
+        <div class="text-center mt-3">
+          <a href="{{ url_for('readers') }}" class="link-primary">返回列表</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

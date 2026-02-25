@@ -1,0 +1,435 @@
+{% extends "base.html" %}
+{% block title %}数据统计{% endblock %}
+{% block extra_css %}
+<style>
+    .stat-card {
+        transition: transform 0.2s ease-in-out;
+        border-left: 4px solid var(--primary-color);
+    }
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15);
+    }
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: var(--primary-color);
+    }
+    .chart-container {
+        position: relative;
+        height: 300px;
+        margin: 1rem 0;
+    }
+    .progress-ring {
+        transform: rotate(-90deg);
+    }
+    .progress-ring-circle {
+        transition: stroke-dasharray 0.35s;
+        transform-origin: 50% 50%;
+    }
+    .trend-up {
+        color: #28a745;
+    }
+    .trend-down {
+        color: #dc3545;
+    }
+    .list-group-item {
+        border: none;
+        border-bottom: 1px solid #e9ecef;
+    }
+    .list-group-item:last-child {
+        border-bottom: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="bi bi-bar-chart me-2"></i>数据统计</h2>
+    <p class="text-muted">图书馆运营数据概览与分析</p>
+</div>
+
+<!-- 核心指标卡片 -->
+<div class="row mb-4">
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <div class="d-flex align-items-center justify-content-center mb-2">
+                    <i class="bi bi-book display-4 text-primary me-3"></i>
+                    <div>
+                        <div class="stat-number">{{ total_books }}</div>
+                        <div class="text-muted">图书总数</div>
+                    </div>
+                </div>
+                <small class="text-muted">馆藏图书</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <div class="d-flex align-items-center justify-content-center mb-2">
+                    <i class="bi bi-people display-4 text-success me-3"></i>
+                    <div>
+                        <div class="stat-number">{{ total_readers }}</div>
+                        <div class="text-muted">注册读者</div>
+                    </div>
+                </div>
+                <small class="text-muted">活跃用户</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <div class="d-flex align-items-center justify-content-center mb-2">
+                    <i class="bi bi-journal-text display-4 text-warning me-3"></i>
+                    <div>
+                        <div class="stat-number">{{ current_borrows }}</div>
+                        <div class="text-muted">当前借出</div>
+                    </div>
+                </div>
+                <small class="text-muted">未归还图书</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <div class="d-flex align-items-center justify-content-center mb-2">
+                    <i class="bi bi-star display-4 text-info me-3"></i>
+                    <div>
+                        <div class="stat-number">{{ total_reviews }}</div>
+                        <div class="text-muted">书评总数</div>
+                    </div>
+                </div>
+                <small class="text-muted">用户评价</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 详细统计 -->
+<div class="row">
+    <!-- 借阅统计 -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="m-0"><i class="bi bi-graph-up me-2"></i>借阅统计</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center mb-3">
+                    <div class="col-4">
+                        <div class="h4 text-primary">{{ total_borrows }}</div>
+                        <small class="text-muted">总借阅次数</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="h4 text-success">{{ returned_borrows }}</div>
+                        <small class="text-muted">已归还</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="h4 text-warning">{{ current_borrows }}</div>
+                        <small class="text-muted">未归还</small>
+                    </div>
+                </div>
+                
+                <!-- 借阅趋势图 -->
+                <div class="chart-container">
+                    <canvas id="borrowTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 库存统计 -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="m-0"><i class="bi bi-box-seam me-2"></i>库存统计</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center mb-3">
+                    <div class="col-6">
+                        <div class="h4 text-primary">{{ total_stock }}</div>
+                        <small class="text-muted">总库存</small>
+                    </div>
+                    <div class="col-6">
+                        <div class="h4 text-success">{{ available_stock }}</div>
+                        <small class="text-muted">可借库存</small>
+                    </div>
+                </div>
+                
+                <!-- 库存使用率 -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>库存使用率</span>
+                        <span>{{ "%.1f"|format((total_stock - available_stock) / total_stock * 100 if total_stock > 0 else 0) }}%</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-primary" role="progressbar" 
+                             style="width: {{ (total_stock - available_stock) / total_stock * 100 if total_stock > 0 else 0 }}%"></div>
+                    </div>
+                </div>
+                
+                <!-- 评分统计 -->
+                {% if avg_rating > 0 %}
+                <div class="text-center">
+                    <div class="h3 text-warning mb-2">
+                        {% for i in range(5) %}
+                            {% if i < avg_rating %}
+                                <i class="bi bi-star-fill"></i>
+                            {% else %}
+                                <i class="bi bi-star"></i>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <div class="text-muted">平均评分: {{ avg_rating }}/5</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 排行榜和分布 -->
+<div class="row">
+    <!-- 热门图书 -->
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="m-0"><i class="bi bi-trophy me-2"></i>热门图书</h5>
+            </div>
+            <div class="card-body">
+                {% if popular_books %}
+                <div class="list-group list-group-flush">
+                    {% for book in popular_books %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div>
+                            <h6 class="mb-1">{{ book.title }}</h6>
+                            <small class="text-muted">{{ book.author }}</small>
+                        </div>
+                        <span class="badge bg-primary rounded-pill">{{ book.borrow_count }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-3">
+                    <i class="bi bi-book display-4"></i>
+                    <p class="mt-2">暂无借阅数据</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- 活跃读者 -->
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="m-0"><i class="bi bi-person-check me-2"></i>活跃读者</h5>
+            </div>
+            <div class="card-body">
+                {% if active_readers %}
+                <div class="list-group list-group-flush">
+                    {% for reader in active_readers %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div>
+                            <h6 class="mb-1">{{ reader.name }}</h6>
+                            <small class="text-muted">{{ reader.stu_id }}</small>
+                        </div>
+                        <span class="badge bg-success rounded-pill">{{ reader.borrow_count }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-3">
+                    <i class="bi bi-person display-4"></i>
+                    <p class="mt-2">暂无读者数据</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- 专业分布 -->
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="m-0"><i class="bi bi-diagram-3 me-2"></i>专业分布</h5>
+            </div>
+            <div class="card-body">
+                {% if major_distribution %}
+                <div class="chart-container">
+                    <canvas id="majorChart"></canvas>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-3">
+                    <i class="bi bi-people display-4"></i>
+                    <p class="mt-2">暂无专业数据</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 最近活动 -->
+<div class="row">
+    <!-- 最近借阅 -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="m-0"><i class="bi bi-clock-history me-2"></i>最近借阅</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_borrows %}
+                <div class="list-group list-group-flush">
+                    {% for borrow in recent_borrows %}
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">{{ borrow.title }}</h6>
+                                <p class="mb-1 text-muted">{{ borrow.name }}</p>
+                                <small class="text-muted">{{ borrow.borrow_date }}</small>
+                            </div>
+                            <span class="badge {% if borrow.returned %}bg-success{% else %}bg-warning{% endif %}">
+                                {% if borrow.returned %}已归还{% else %}未归还{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-3">
+                    <i class="bi bi-journal-text display-4"></i>
+                    <p class="mt-2">暂无借阅记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- 最近书评 -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="m-0"><i class="bi bi-chat-square-text me-2"></i>最近书评</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_reviews %}
+                <div class="list-group list-group-flush">
+                    {% for review in recent_reviews %}
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">{{ review.title }}</h6>
+                                <p class="mb-1 text-muted">《{{ review.book_title }}》</p>
+                                <small class="text-muted">{{ review.username }} · {{ review.create_time }}</small>
+                            </div>
+                            <div class="text-warning">
+                                {% for i in range(5) %}
+                                    {% if i < review.rating %}
+                                        <i class="bi bi-star-fill"></i>
+                                    {% else %}
+                                        <i class="bi bi-star"></i>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-3">
+                    <i class="bi bi-star display-4"></i>
+                    <p class="mt-2">暂无书评数据</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// 借阅趋势图
+const borrowTrendCtx = document.getElementById('borrowTrendChart').getContext('2d');
+const monthlyData = {{ monthly_borrows | tojson }};
+const months = monthlyData.map(item => item.month);
+const counts = monthlyData.map(item => item.count);
+
+new Chart(borrowTrendCtx, {
+    type: 'line',
+    data: {
+        labels: months,
+        datasets: [{
+            label: '借阅次数',
+            data: counts,
+            borderColor: '#4e73df',
+            backgroundColor: 'rgba(78, 115, 223, 0.1)',
+            tension: 0.4,
+            fill: true
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    stepSize: 1
+                }
+            }
+        }
+    }
+});
+
+// 专业分布图
+const majorCtx = document.getElementById('majorChart').getContext('2d');
+const majorData = {{ major_distribution | tojson }};
+const majorLabels = majorData.map(item => item.major);
+const majorCounts = majorData.map(item => item.count);
+
+if (majorLabels.length > 0) {
+    new Chart(majorCtx, {
+        type: 'doughnut',
+        data: {
+            labels: majorLabels,
+            datasets: [{
+                data: majorCounts,
+                backgroundColor: [
+                    '#4e73df',
+                    '#1cc88a',
+                    '#36b9cc',
+                    '#f6c23e',
+                    '#e74a3b',
+                    '#858796',
+                    '#5a5c69'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

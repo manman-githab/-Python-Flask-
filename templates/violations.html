@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+{% block title %}违规管理{% endblock %}
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="card shadow-sm">
+        <div class="card-header py-3">
+            <h5 class="m-0 font-weight-bold text-primary"><i class="bi bi-exclamation-triangle me-2"></i>违规管理</h5>
+        </div>
+        <div class="card-body">
+            {# 统计卡片 #}
+            {% set vd = overdue_records|length %}
+            {% set bd = blacklisted_users|length %}
+            {% set cd = compensation_records|length %}
+            <div class="row mb-4">
+                <div class="col-lg-3 col-md-6 mb-3">
+                    <div class="card bg-warning text-white stat-card h-100"><div class="card-body text-center"><h4>{{ vd }}</h4><p class="mb-0">逾期记录</p></div></div>
+                </div>
+                <div class="col-lg-3 col-md-6 mb-3">
+                    <div class="card bg-danger text-white stat-card h-100"><div class="card-body text-center"><h4>{{ bd }}</h4><p class="mb-0">黑名单用户</p></div></div>
+                </div>
+                <div class="col-lg-3 col-md-6 mb-3">
+                    <div class="card bg-info text-white stat-card h-100"><div class="card-body text-center"><h4>¥{{ "%.2f"|format(stats.total_unpaid_fines) }}</h4><p class="mb-0">待缴罚金</p></div></div>
+                </div>
+                <div class="col-lg-3 col-md-6 mb-3">
+                    <div class="card bg-secondary text-white stat-card h-100"><div class="card-body text-center"><h4>¥{{ "%.2f"|format(stats.total_compensation) }}</h4><p class="mb-0">赔偿总额</p></div></div>
+                </div>
+            </div>
+
+            {# 标签页导航 #}
+            <ul class="nav nav-tabs mb-3" id="violationsTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="overdue-tab" data-bs-toggle="tab" data-bs-target="#overdue-pane" type="button" role="tab" aria-controls="overdue-pane" aria-selected="true"><i class="bi bi-exclamation-triangle me-1"></i> 逾期管理</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="blacklist-tab" data-bs-toggle="tab" data-bs-target="#blacklist-pane" type="button" role="tab" aria-controls="blacklist-pane" aria-selected="false"><i class="bi bi-shield-exclamation me-1"></i> 黑名单</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="compensation-tab" data-bs-toggle="tab" data-bs-target="#compensation-pane" type="button" role="tab" aria-controls="compensation-pane" aria-selected="false"><i class="bi bi-currency-yen me-1"></i> 赔偿管理</button>
+                </li>
+            </ul>
+
+            {# 标签页内容 #}
+            <div class="tab-content" id="violationsTabContent">
+                {# 逾期管理 #}
+                <div class="tab-pane fade show active" id="overdue-pane" role="tabpanel" aria-labelledby="overdue-tab">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">逾期记录</h5>
+                        <button class="btn btn-sm btn-primary" onclick="location.reload()"><i class="bi bi-arrow-clockwise"></i> 刷新数据</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr><th>图书信息</th><th>读者信息</th><th>借阅日期</th><th>应还日期</th><th>逾期天数</th><th>罚金金额</th><th>状态</th><th>操作</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for record in overdue_records %}
+                                <tr>
+                                    <td><strong>{{ record[1] }}</strong><br><small class="text-muted">{{ record[2] }}</small></td>
+                                    <td><strong>{{ record[3] }}</strong><br><small class="text-muted">{{ record[4] }}</small></td>
+                                    <td>{{ record[5] }}</td>
+                                    <td>{{ record[6] }}</td>
+                                    <td><span class="badge bg-danger">{{ record[7] }}天</span></td>
+                                    <td><span class="text-danger fw-bold">¥{{ "%.2f"|format(record[8]) }}</span></td>
+                                    <td>{% if record[9] %}<span class="badge bg-success">已缴纳</span>{% else %}<span class="badge bg-warning">待缴纳</span>{% endif %}</td>
+                                    <td>{% if not record[9] %}<button class="btn btn-sm btn-primary" onclick="payFine('{{ record[0] }}')"><i class="bi bi-currency-yen"></i> 缴纳</button>{% endif %}</td>
+                                </tr>
+                                {% else %}<tr><td colspan="8" class="text-center text-muted">暂无逾期记录</td></tr>{% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                {# 黑名单 #}
+                <div class="tab-pane fade" id="blacklist-pane" role="tabpanel" aria-labelledby="blacklist-tab">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">黑名单用户</h5>
+                        <button class="btn btn-sm btn-success" onclick="batchRemoveFromBlacklist()"><i class="bi bi-person-check"></i> 批量解禁</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr><th><input type="checkbox" id="selectAllBlacklist" onchange="toggleAllBlacklist(this)"></th><th>读者信息</th><th>学号</th><th>专业</th><th>年级</th><th>逾期次数</th><th>状态</th><th>操作</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for user in blacklisted_users %}
+                                <tr>
+                                    <td><input type="checkbox" class="blacklist-checkbox" value="{{ user[0] }}"></td>
+                                    <td><strong>{{ user[1] }}</strong></td>
+                                    <td>{{ user[2] }}</td>
+                                    <td>{{ user[3] }}</td>
+                                    <td>{{ user[4] }}</td>
+                                    <td><span class="badge bg-warning">{{ user[5] }}次</span></td>
+                                    <td><span class="badge bg-dark">黑名单</span></td>
+                                    <td><button class="btn btn-sm btn-success" onclick="removeFromBlacklist('{{ user[0] }}')"><i class="bi bi-person-check"></i> 解禁</button></td>
+                                </tr>
+                                {% else %}<tr><td colspan="8" class="text-center text-muted">暂无黑名单用户</td></tr>{% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                {# 赔偿管理 #}
+                <div class="tab-pane fade" id="compensation-pane" role="tabpanel" aria-labelledby="compensation-tab">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">赔偿记录</h5>
+                        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addCompensationModal"><i class="bi bi-plus-circle"></i> 新增赔偿</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr><th>图书信息</th><th>读者信息</th><th>赔偿类型</th><th>赔偿金额</th><th>赔偿说明</th><th>处理时间</th><th>处理人</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for record in compensation_records %}
+                                <tr>
+                                    <td><strong>{{ record[5] }}</strong><br><small class="text-muted">{{ record[6] }}</small></td>
+                                    <td><strong>{{ record[7] }}</strong><br><small class="text-muted">{{ record[8] }}</small></td>
+                                    <td>{% if record[1] == 'damage' %}<span class="badge bg-warning">损坏</span>{% else %}<span class="badge bg-danger">丢失</span>{% endif %}</td>
+                                    <td><span class="text-danger fw-bold">¥{{ "%.2f"|format(record[2]) }}</span></td>
+                                    <td>{{ record[3] or '-' }}</td>
+                                    <td>{{ record[4] }}</td>
+                                    <td>{{ record[9] }}</td>
+                                </tr>
+                                {% else %}<tr><td colspan="7" class="text-center text-muted">暂无赔偿记录</td></tr>{% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                
+
+<!-- 新增赔偿模态框 -->
+<div class="modal fade" id="addCompensationModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" action="{{ url_for('add_compensation') }}">
+  <div class="modal-body">
+      <!-- 下拉框：图书 -->
+      <div class="mb-3">
+        <label class="form-label">图书</label>
+        <select class="form-select" name="book_id" required>
+          <option value="">请选择</option>
+          {% for b in books %}
+            <option value="{{ b['id'] }}">{{ b['title'] }} - {{ b['author'] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- 下拉框：读者 -->
+      <div class="mb-3">
+        <label class="form-label">读者</label>
+        <select class="form-select" name="reader_id" required>
+          <option value="">请选择</option>
+          {% for r in readers %}
+            <option value="{{ r['id'] }}">{{ r['name'] }} ({{ r['stu_id'] }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- 赔偿类型 -->
+      <div class="mb-3">
+        <label class="form-label">赔偿类型</label>
+        <select class="form-select" name="compensation_type" required>
+          <option value="damage">损坏</option>
+          <option value="lost">丢失</option>
+        </select>
+      </div>
+
+      <!-- 金额 -->
+      <div class="mb-3">
+        <label class="form-label">赔偿金额</label>
+        <input type="number" step="0.01" class="form-control" name="amount" required>
+      </div>
+
+      <!-- 备注 -->
+      <div class="mb-3">
+        <label class="form-label">备注</label>
+        <textarea class="form-control" name="description" rows="2"></textarea>
+      </div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+    <button type="submit" class="btn btn-primary">保存</button>
+  </div>
+</form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- 使用数据属性安全传递后端数据 -->
+<div id="violation-data" 
+     data-overdue-count="{{ overdue_records|length }}"
+     data-blacklist-count="{{ blacklisted_users|length }}"
+     data-compensation-count="{{ compensation_records|length }}"
+     style="display: none;">
+</div>
+
+<script>
+/* ======== 安全获取后端数据 ======== */
+function getViolationData() {
+    const dataEl = document.getElementById('violation-data');
+    return {
+        vd: parseInt(dataEl.getAttribute('data-overdue-count') || 0),
+        bd: parseInt(dataEl.getAttribute('data-blacklist-count') || 0),
+        cd: parseInt(dataEl.getAttribute('data-compensation-count') || 0)
+    };
+}
+
+const { vd, bd, cd } = getViolationData();
+
+/* ======== 交互函数 ======== */
+function payFine(recordId) {
+    if (!confirm('确认已缴纳罚金？')) return;
+    fetch('/api/pay-fine', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ record_id: recordId })
+    })
+    .then(r => r.json())
+    .then(d => { if (d.success) location.reload(); else alert('操作失败：' + d.message); })
+    .catch(e => alert('网络错误'));
+}
+
+function removeFromBlacklist(readerId) {
+    if (!confirm('确认将该用户从黑名单移除？')) return;
+    fetch('/api/remove-from-blacklist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reader_id: readerId })
+    })
+    .then(r => r.json())
+    .then(d => { if (d.success) location.reload(); else alert('操作失败：' + d.message); })
+    .catch(e => alert('网络错误'));
+}
+
+function toggleAllBlacklist(source) {
+    document.querySelectorAll('.blacklist-checkbox').forEach(chk => chk.checked = source.checked);
+}
+
+function batchRemoveFromBlacklist() {
+    const sel = document.querySelectorAll('.blacklist-checkbox:checked');
+    if (sel.length === 0) { alert('请选择要解禁的用户'); return; }
+    if (!confirm(`确认将选中的 ${sel.length} 个用户从黑名单移除？`)) return;
+    Promise.all(Array.from(sel).map(cb =>
+        fetch('/api/remove-from-blacklist', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reader_id: cb.value })
+        })
+    )).then(() => location.reload()).catch(e => alert('批量解禁失败'));
+}
+
+
+</script>
+
+<style>
+:root{--primary-color:#4e73df;--primary-light:#7a8ee3;}
+.nav-tabs .nav-link{border:none;border-bottom:3px solid transparent;color:var(--primary-color);font-weight:500;}
+.nav-tabs .nav-link:hover{border-color:var(--primary-light);}
+.nav-tabs .nav-link.active{background:0 0;border-color:var(--primary-color);color:var(--primary-color);font-weight:600;}
+.card.bg-warning,.card.bg-danger,.card.bg-info,.card.bg-secondary{transition:transform .2s ease-in-out;}
+.card.bg-warning:hover,.card.bg-danger:hover,.card.bg-info:hover,.card.bg-secondary:hover{transform:translateY(-2px);}
+.table-hover tbody tr:hover{background-color:rgba(78,115,223,.05);}
+.tab-pane{animation:fadeIn .3s ease-in-out;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+</style>
+{% endblock %}

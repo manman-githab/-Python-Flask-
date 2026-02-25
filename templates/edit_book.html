@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}编辑图书{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow">
+      <div class="card-body">
+        <h4 class="card-title mb-3">编辑图书</h4>
+        <form method="post" enctype="multipart/form-data">
+          <div class="mb-3"><label class="form-label">标题</label><input type="text" name="title" class="form-control" value="{{ book[1] }}" required></div>
+          <div class="mb-3"><label class="form-label">作者</label><input type="text" name="author" class="form-control" value="{{ book[2] }}" required></div>
+          <div class="mb-3"><label class="form-label">ISBN</label><input type="text" name="isbn" class="form-control" value="{{ book[3] }}" required></div>
+          <div class="mb-3"><label class="form-label">库存</label><input type="number" name="stock" class="form-control" value="{{ book[4] }}" min="0" required></div>
+          <div class="mb-3">
+            <label class="form-label">上传新封面（可选）</label>
+            <input type="file" name="cover_file" class="form-control" accept="image/*">
+          </div>
+          <div class="mb-3 text-center">
+            <img src="{{ book[5] }}" class="img-thumbnail" style="height:150px;" alt="当前封面" onerror="this.src='/static/uploads/placeholder.png'">
+          </div>
+          <button type="submit" class="btn btn-primary w-100">保存修改</button>
+        </form>
+        <div class="text-center mt-3">
+          <a href="{{ url_for('books') }}" class="link-primary">返回列表</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

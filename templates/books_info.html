@@ -1,0 +1,498 @@
+{% extends "base.html" %}
+{% block title %}图书封面墙{% endblock %}
+{% block extra_css %}
+<style>
+    .cover-wall {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 2rem 0;
+    }
+    
+    .book-card {
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+        overflow: hidden;
+        position: relative;
+        margin-bottom: 2rem;
+    }
+    
+    .book-card:hover {
+        transform: translateY(-10px) scale(1.02);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+    
+    .book-cover {
+        height: 300px;
+        object-fit: cover;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+    
+    .book-card:hover .book-cover {
+        transform: scale(1.1);
+    }
+    
+    .book-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(45deg, rgba(0,0,0,0.7), rgba(0,0,0,0.3));
+        opacity: 0;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .book-card:hover .book-overlay {
+        opacity: 1;
+    }
+    
+    .book-actions {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .book-info {
+        padding: 1.5rem;
+        position: relative;
+    }
+    
+    .book-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        line-height: 1.3;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    
+    .book-author {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .book-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid #ecf0f1;
+    }
+    
+    .book-stats {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+    }
+    
+    .stat-item {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.8rem;
+        color: #7f8c8d;
+    }
+    
+    .rating-stars {
+        color: #f39c12;
+    }
+    
+    .search-section {
+        background: rgba(255,255,255,0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 3rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    
+    .search-input {
+        border: none;
+        border-radius: 25px;
+        padding: 15px 25px;
+        font-size: 1.1rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+    }
+    
+    .search-input:focus {
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        transform: translateY(-2px);
+    }
+    
+    .sort-select {
+        border: none;
+        border-radius: 25px;
+        padding: 10px 20px;
+        background: white;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    
+    .pagination {
+        justify-content: center;
+        margin-top: 3rem;
+    }
+    
+    .page-link {
+        border: none;
+        border-radius: 50%;
+        width: 45px;
+        height: 45px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 5px;
+        background: white;
+        color: #667eea;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+    }
+    
+    .page-link:hover {
+        background: #667eea;
+        color: white;
+        transform: translateY(-2px);
+    }
+    
+    .page-item.active .page-link {
+        background: #667eea;
+        color: white;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: white;
+    }
+    
+    .empty-state i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.7;
+    }
+    
+    .book-badge {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        background: rgba(255,255,255,0.9);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        padding: 5px 12px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    
+    .stock-badge {
+        background: #27ae60;
+        color: white;
+    }
+    
+    .no-stock-badge {
+        background: #e74c3c;
+        color: white;
+    }
+    
+    .loading {
+        display: none;
+        text-align: center;
+        padding: 2rem;
+        color: white;
+    }
+    
+    .spinner {
+        border: 3px solid rgba(255,255,255,0.3);
+        border-top: 3px solid white;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 1rem;
+    }
+    
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    .fade-in {
+        animation: fadeIn 0.5s ease-in;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="cover-wall">
+    <div class="container">
+        <!-- 搜索和筛选区域 -->
+        <div class="search-section">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <form method="get" action="{{ url_for('books_info') }}" class="d-flex">
+                        <input type="text" name="q" class="form-control search-input" 
+                               placeholder="搜索图书标题、作者或ISBN..." 
+                               value="{{ q }}">
+                        <input type="hidden" name="sort" value="{{ sort_by }}">
+                        <button type="submit" class="btn btn-primary ms-2" style="border-radius: 25px; padding: 15px 25px;">
+                            <i class="bi bi-search"></i>
+                        </button>
+                        {% if q %}
+                        <a href="{{ url_for('books_info') }}" class="btn btn-outline-secondary ms-2" style="border-radius: 25px; padding: 15px 25px;">
+                            <i class="bi bi-x"></i>
+                        </a>
+                        {% endif %}
+                    </form>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center">
+                        <label class="me-3 text-muted">排序:</label>
+                        <form method="get" action="{{ url_for('books_info') }}" class="d-flex">
+                            <input type="hidden" name="q" value="{{ q }}">
+                            <select name="sort" class="form-select sort-select" onchange="this.form.submit()">
+                                <option value="random" {% if sort_by == 'random' %}selected{% endif %}>随机</option>
+                                <option value="title" {% if sort_by == 'title' %}selected{% endif %}>按标题</option>
+                                <option value="author" {% if sort_by == 'author' %}selected{% endif %}>按作者</option>
+                                <option value="isbn" {% if sort_by == 'isbn' %}selected{% endif %}>按ISBN</option>
+                            </select>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            {% if q %}
+            <div class="mt-3">
+                <span class="badge bg-primary fs-6">
+                    搜索 "{{ q }}" 找到 {{ total_books }} 本图书
+                </span>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- 加载状态 -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>正在加载图书...</p>
+        </div>
+        
+        <!-- 图书网格 -->
+        {% if books %}
+        <div class="row" id="books-grid">
+            {% for book in books %}
+            <div class="col-lg-3 col-md-4 col-sm-6 fade-in">
+                <div class="book-card">
+                    <!-- 库存标识 -->
+                    <div class="book-badge {% if book[5] > 0 %}stock-badge{% else %}no-stock-badge{% endif %}">
+                        {% if book[5] > 0 %}
+                            库存: {{ book[5] }}
+                        {% else %}
+                            无库存
+                        {% endif %}
+                    </div>
+                    
+                    <!-- 图书封面 -->
+                    <div class="position-relative">
+                        <img src="{{ book[4] }}" class="book-cover w-100" alt="{{ book[1] }}" 
+                             onerror="this.src='https://via.placeholder.com/300x400/667eea/ffffff?text=No+Cover'">
+                        <div class="book-overlay">
+                            <div class="book-actions">
+                                <button class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#bookModal{{ book[0] }}">
+                                    <i class="bi bi-eye"></i> 详情
+                                </button>
+                                <a href="{{ url_for('book_reviews', book_id=book[0]) }}" class="btn btn-warning btn-sm">
+                                    <i class="bi bi-star"></i> 书评
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 图书信息 -->
+                    <div class="book-info">
+                        <h5 class="book-title">{{ book[1] }}</h5>
+                        <p class="book-author">
+                            <i class="bi bi-person"></i> {{ book[2] }}
+                        </p>
+                        
+                        <div class="book-meta">
+                            <div class="book-stats">
+                                <!-- 借阅次数 -->
+                                <div class="stat-item">
+                                    <i class="bi bi-book"></i>
+                                    <span>{{ borrow_stats.get(book[0], 0) }}</span>
+                                </div>
+                                
+                                <!-- 评分 -->
+                                {% if review_stats.get(book[0]) %}
+                                <div class="stat-item">
+                                    <div class="rating-stars">
+                                        {% for i in range(5) %}
+                                            {% if i < review_stats[book[0]].avg_rating %}
+                                                <i class="bi bi-star-fill"></i>
+                                            {% else %}
+                                                <i class="bi bi-star"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                    <span>({{ review_stats[book[0]].count }})</span>
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <small class="text-muted">ISBN: {{ book[3] }}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <!-- 分页 -->
+        {% if total_pages > 1 %}
+        <nav aria-label="图书分页">
+            <ul class="pagination">
+                {% if page > 1 %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('books_info', page=page-1, q=q, sort=sort_by) }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for p in range(1, total_pages + 1) %}
+                    {% if p == page %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ p }}</span>
+                    </li>
+                    {% elif p <= 3 or p > total_pages - 3 or (p >= page - 2 and p <= page + 2) %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('books_info', page=p, q=q, sort=sort_by) }}">{{ p }}</a>
+                    </li>
+                    {% elif p == 4 or p == total_pages - 3 %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if page < total_pages %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('books_info', page=page+1, q=q, sort=sort_by)}}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <!-- 空状态 -->
+        <div class="empty-state">
+            <i class="bi bi-book"></i>
+            <h3>暂无图书</h3>
+            <p>{% if q %}没有找到匹配的图书，请尝试其他搜索词{% else %}图书馆还没有添加任何图书{% endif %}</p>
+            {% if not q %}
+            <a href="{{ url_for('books') }}" class="btn btn-light btn-lg">
+                <i class="bi bi-plus-circle"></i> 添加图书
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 图书详情模态框 -->
+{% for book in books %}
+<div class="modal fade" id="bookModal{{ book[0] }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ book[1] }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <img src="{{ book[4] }}" class="img-fluid rounded" alt="{{ book[1] }}" 
+                             onerror="this.src='https://via.placeholder.com/300x400/667eea/ffffff?text=No+Cover'">
+                    </div>
+                    <div class="col-md-8">
+                        <h6><strong>作者:</strong> {{ book[2] }}</h6>
+                        <h6><strong>ISBN:</strong> {{ book[3] }}</h6>
+                        <h6><strong>库存:</strong> 
+                            <span class="badge {% if book[5] > 0 %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ book[5] if book[5] > 0 else '无库存' }}
+                            </span>
+                        </h6>
+                        <h6><strong>借阅次数:</strong> {{ borrow_stats.get(book[0], 0) }}</h6>
+                        {% if review_stats.get(book[0]) %}
+                        <h6><strong>平均评分:</strong> 
+                            <span class="rating-stars">
+                                {% for i in range(5) %}
+                                    {% if i < review_stats[book[0]].avg_rating %}
+                                        <i class="bi bi-star-fill"></i>
+                                    {% else %}
+                                        <i class="bi bi-star"></i>
+                                    {% endif %}
+                                {% endfor %}
+                            </span>
+                            {{ review_stats[book[0]].avg_rating }}/5 ({{ review_stats[book[0]].count }}条评价)
+                        </h6>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a href="{{ url_for('book_reviews', book_id=book[0]) }}" class="btn btn-warning">
+                    <i class="bi bi-star"></i> 查看书评
+                </a>
+                <a href="{{ url_for('edit_book', book_id=book[0]) }}" class="btn btn-primary">
+                    <i class="bi bi-pencil"></i> 编辑图书
+                </a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 页面加载动画
+document.addEventListener('DOMContentLoaded', function() {
+    const cards = document.querySelectorAll('.fade-in');
+    cards.forEach((card, index) => {
+        card.style.animationDelay = `${index * 0.1}s`;
+    });
+});
+
+// 搜索表单提交时显示加载状态
+document.querySelector('form').addEventListener('submit', function() {
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('books-grid').style.display = 'none';
+});
+
+// 图片加载错误处理
+document.querySelectorAll('.book-cover').forEach(img => {
+    img.addEventListener('error', function() {
+        this.src = 'https://via.placeholder.com/300x400/667eea/ffffff?text=No+Cover';
+    });
+});
+</script>
+{% endblock %}
